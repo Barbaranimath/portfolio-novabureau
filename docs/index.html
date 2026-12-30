@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaBureau — Soutien TI et Conformité d'une PME</title>
+<meta name="description" content="Simulation complète du service TI d'une PME fictive de 20 employés : catalogue de services, incidents documentés, revue des accès par scripts Python et conformité CIS/NIST — 63 % à 92 %. Par Nimath Barbara Saroukou.">
+<style>
+  :root{
+    --bg:#0d1117; --bg2:#010409; --card:#161b22; --card2:#1c2330; --line:#30363d;
+    --ink:#e6edf3; --soft:#8b949e; --green:#3fb950; --blue:#58a6ff; --gold:#d29922; --red:#f8817a;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.6}
+  a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.92em;background:var(--card2);padding:1px 6px;border-radius:6px}
+  header.site{background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .nav{max-width:1080px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:12px}
+  .mark{width:36px;height:36px;border-radius:8px;background:var(--card);border:1px solid var(--line);
+        display:flex;align-items:center;justify-content:center;font-family:var(--mono);color:var(--green);font-weight:700}
+  .nav .path{font-family:var(--mono);font-size:.95rem;color:var(--ink)}
+  .nav .path span{color:var(--soft)}
+  .nav .sp{flex:1}
+  .nav a.btn{border:1px solid var(--line);color:var(--ink);padding:6px 14px;border-radius:8px;font-size:.88rem;background:var(--card)}
+  .nav a.btn:hover{border-color:var(--soft);text-decoration:none}
+  .hero{max-width:1080px;margin:0 auto;padding:46px 22px 6px;display:grid;grid-template-columns:1.05fr 1fr;gap:34px;align-items:center}
+  .hero .kicker{font-family:var(--mono);color:var(--green);font-size:.85rem}
+  .hero h1{font-size:2.35rem;line-height:1.15;margin:10px 0 12px;font-weight:800;letter-spacing:-.5px}
+  .hero h1 em{font-style:normal;color:var(--blue)}
+  .hero p{color:var(--soft);font-size:1.03rem;margin:0 0 18px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px}
+  .badge{font-family:var(--mono);font-size:.78rem;border:1px solid var(--line);background:var(--card);
+         border-radius:999px;padding:4px 12px;color:var(--soft)}
+  .badge b{color:var(--ink)}
+  .term{background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+  .term .bar{display:flex;gap:8px;align-items:center;background:var(--card);padding:10px 14px;border-bottom:1px solid var(--line)}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .term .title{margin-left:8px;font-family:var(--mono);font-size:.8rem;color:var(--soft)}
+  .term pre{margin:0;padding:16px 18px;font-family:var(--mono);font-size:.84rem;line-height:1.7;color:#c9d1d9;overflow-x:auto}
+  .term .p{color:var(--green)} .term .n{color:var(--gold)} .term .c{color:var(--soft)}
+  main{max-width:1080px;margin:0 auto;padding:26px 22px 8px}
+  section.blk{margin-bottom:30px}
+  h2.sec{font-family:var(--mono);font-size:1.02rem;color:var(--soft);font-weight:600;margin:0 0 14px}
+  h2.sec::before{content:"# ";color:var(--green)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 26px}
+  .card p{color:var(--soft)} .card p b,.card p strong{color:var(--ink)}
+  button.go{background:var(--green);color:#06280f;border:none;padding:11px 26px;border-radius:8px;
+            font:inherit;font-weight:700;cursor:pointer}
+  button.go:hover{filter:brightness(1.1)}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .metric{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-align:center}
+  .metric .v{font-family:var(--mono);font-size:1.45rem;font-weight:700}
+  .metric .l{color:var(--soft);font-size:.74rem;text-transform:uppercase;letter-spacing:1px}
+  .cm{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:430px}
+  .cm .cell{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg)}
+  .cm .cell .v{font-family:var(--mono);font-size:1.3rem;font-weight:700}
+  .cm .cell .l{color:var(--soft);font-size:.78rem}
+  .cm .good{border-color:rgba(63,185,80,.5)} .cm .bad{border-color:rgba(248,81,73,.55)}
+  input[type=range]{width:260px;accent-color:var(--green)}
+  table{width:100%;border-collapse:collapse;font-size:.93rem}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--soft);font-family:var(--mono);font-size:.78rem;text-transform:uppercase;letter-spacing:.5px}
+  td.num{font-family:var(--mono);text-align:right} th.num{text-align:right}
+  .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .feat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .feat .ic{font-size:1.25rem}
+  .feat h3{margin:8px 0 6px;font-size:1.02rem}
+  .feat p{margin:0;color:var(--soft);font-size:.93rem}
+  .bar2{height:8px;background:var(--card2);border-radius:99px;margin-top:4px;overflow:hidden}
+  .bar2 i{display:block;height:100%;background:var(--blue);border-radius:99px}
+  footer{max-width:1080px;margin:0 auto;padding:10px 22px 42px;color:var(--soft);font-size:.9rem;
+         display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+  .scrollx{overflow-x:auto}
+  @media (max-width:860px){ .hero{grid-template-columns:1fr} .feats{grid-template-columns:1fr}
+    .metrics{grid-template-columns:1fr 1fr} .hero h1{font-size:1.95rem} .nav .path span{display:none} }
+
+  select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit}
+  .chip{display:inline-block;font-family:var(--mono);font-size:.72rem;border-radius:999px;padding:2px 10px;border:1px solid var(--line)}
+  .chip.ok{color:var(--green);border-color:rgba(63,185,80,.5)}
+  .chip.warn{color:#f0883e;border-color:rgba(240,136,62,.55)}
+  .chip.bad{color:var(--red);border-color:rgba(248,81,73,.55)}
+  tr.flag td{background:rgba(248,81,73,.06)}
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="nav">
+    <div class="mark">&gt;_</div>
+    <div class="path">Barbaranimath <span>/</span> portfolio-novabureau</div>
+    <div class="sp"></div>
+    <a class="btn" href="https://github.com/Barbaranimath/portfolio-novabureau">★ GitHub</a>
+    <a class="btn" href="https://portfolio-ashy-nine-41.vercel.app/projects/novabureau-soutien-conformite-ti">Portfolio</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div>
+    <div class="kicker">$ whoami — soutien TI · conformité</div>
+    <h1>NovaBureau <em>Soutien TI &amp; Conformité</em></h1>
+    <p>Faire fonctionner, sécuriser et documenter le service TI d'une <strong style="color:var(--ink)">PME fictive de
+       20 employés</strong> (11 en télétravail) qui manipule des renseignements personnels protégés par la
+       <strong style="color:var(--ink)">Loi 25</strong>. Catalogue de services, incidents résolus et documentés,
+       revue des accès par scripts Python, et <strong style="color:var(--ink)">12 contrôles</strong> évalués
+       (CIS Controls v8, NIST CSF 2.0) : un service qui laisse une trace de chaque action et peut produire ses
+       preuves de conformité.</p>
+    <div class="badges">
+      <span class="badge">employés <b>20</b></span>
+      <span class="badge">billets analysés <b>120</b></span>
+      <span class="badge">conformité <b>63 % → 92 %</b></span>
+      <span class="badge">cadres <b>CIS v8 · NIST CSF</b></span>
+      <span class="badge">statut <b style="color:var(--green)">● en ligne</b></span>
+    </div>
+  </div>
+  <div class="term">
+    <div class="bar"><span class="dot" style="background:#f85149"></span><span class="dot" style="background:#d29922"></span><span class="dot" style="background:#3fb950"></span><span class="title">bash — novabureau : revue trimestrielle</span></div>
+    <pre><span class="c"># service TI — indicateurs de la période</span>
+billets_analyses        : <span class="n">120</span>
+prise_en_charge_delais  : <span class="n">93 %</span>
+resolus_dans_le_SLA     : <span class="n">86 %</span>
+satisfaction            : <span class="n">4,4 / 5</span>
+ecarts_revue_acces      : <span class="n">6</span> (dont 1 compte
+                          actif 54 j apres depart)
+conformite_12_controles : <span class="n">63 % -&gt; 92 %</span>
+hameconnage_contenu     : <span class="n">27 min</span>, 0 compromis</pre>
+  </div>
+</section>
+
+<main>
+  <section class="blk">
+    <h2 class="sec">démo-1-revue-des-accès</h2>
+    <div class="card">
+      <p style="margin-top:0">Dans le vrai projet, trois scripts Python comparent l'annuaire des comptes à la liste RH
+         et à la matrice des accès pour repérer les <b>comptes orphelins</b>, les comptes <b>sans MFA</b> et les accès
+         <b>hors matrice</b>. Cette démo applique les mêmes règles, dans votre navigateur, à un annuaire
+         <b>fictif</b> de 14 comptes construit pour reproduire les constats de la revue réelle.</p>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:14px 0">
+        <button class="go" id="auditBtn">▶ Lancer la revue des accès</button>
+      </div>
+      <div id="auditOut"><p style="color:var(--soft)">Cliquez sur « Lancer » — la revue est instantanée.</p></div>
+    </div>
+  </section>
+
+  <section class="blk">
+    <h2 class="sec">démo-2-matrice-de-priorité</h2>
+    <div class="card">
+      <p style="margin-top:0">Chaque billet est priorisé selon la matrice <b>impact × urgence</b> du catalogue de
+         services (P1 à P4). Choisissez un cas :</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0">
+        <label style="color:var(--soft)">Impact
+          <select id="imp"><option value="eleve">Élevé</option><option value="moyen" selected>Moyen</option><option value="faible">Faible</option></select></label>
+        <label style="color:var(--soft)">Urgence
+          <select id="urg"><option value="eleve">Élevée</option><option value="moyen" selected>Moyenne</option><option value="faible">Faible</option></select></label>
+        <button class="go" id="prioBtn">Calculer la priorité</button>
+      </div>
+      <div id="prioOut"><p style="color:var(--soft)">Le niveau de priorité et ses délais cibles s'afficheront ici.</p></div>
+    </div>
+  </section>
+
+  <section class="blk">
+    <h2 class="sec">résultats-du-vrai-projet</h2>
+    <div class="card">
+      <div class="metrics">
+        <div class="metric"><div class="v" style="color:var(--gold)">93 %</div><div class="l">Prise en charge dans les délais</div></div>
+        <div class="metric"><div class="v">63 → 92 %</div><div class="l">Score de conformité</div></div>
+        <div class="metric"><div class="v">27 min</div><div class="l">Hameçonnage contenu</div></div>
+        <div class="metric"><div class="v">6</div><div class="l">Écarts d'accès relevés</div></div>
+      </div>
+      <p>86 % des billets sont résolus dans le SLA et la satisfaction atteint 4,4/5. Une tentative d'hameçonnage reçue
+         par 4 employés est contenue en 27 minutes, sans compromission. La revue des accès révèle 6 écarts, dont un
+         compte de stagiaire encore actif 54 jours après son départ. Le plan d'action fait passer la conformité de
+         63 % à 92 %, <b>sans achat de logiciel</b>.</p>
+    </div>
+  </section>
+
+  <section class="blk">
+    <h2 class="sec">méthode</h2>
+    <div class="feats">
+      <div class="feat"><div class="ic">🗂️</div><h3>Catalogue de 9 services</h3>
+        <p>Services définis avec délais cibles et matrice de priorité impact × urgence, de P1 (critique) à P4 (mineur).</p></div>
+      <div class="feat"><div class="ic">🧯</div><h3>5 incidents documentés</h3>
+        <p>Compte verrouillé, poste lent, accès refusé, VPN, hameçonnage : résolution pas à pas, avec la trace écrite.</p></div>
+      <div class="feat"><div class="ic">🔑</div><h3>Arrivées et départs</h3>
+        <p>Procédures d'onboarding et d'offboarding, matrice des accès fondée sur le moindre privilège.</p></div>
+      <div class="feat"><div class="ic">🐍</div><h3>Scripts Python d'audit</h3>
+        <p>120 billets analysés ; annuaire comparé à la liste RH : comptes orphelins, sans MFA ou hors matrice repérés automatiquement.</p></div>
+      <div class="feat"><div class="ic">🛡️</div><h3>12 contrôles évalués</h3>
+        <p>Contrôles inspirés des CIS Controls v8 et du NIST CSF 2.0, notés puis corrigés par un plan d'action priorisé.</p></div>
+      <div class="feat"><div class="ic">📋</div><h3>Preuves Loi 25</h3>
+        <p>7 guides employés, campagne de sensibilisation à l'hameçonnage et revue trimestrielle validée par les gestionnaires.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div>© 2026 Nimath Barbara Saroukou — conçu, codé et déployé par elle-même.</div>
+  <div><a href="https://github.com/Barbaranimath/portfolio-novabureau">Code source</a> · <a href="https://portfolio-ashy-nine-41.vercel.app">Portfolio</a></div>
+</footer>
+
+<script>
+"use strict";
+/* Annuaire fictif de démonstration : statut RH, MFA, accès réel vs accès permis par la matrice */
+const ACCOUNTS=[
+ {nom:"A. Gagnon",role:"Direction",hr:"actif",mfa:true,acces:"Tous",matrice:"Tous"},
+ {nom:"M. Roy",role:"Comptabilité",hr:"actif",mfa:false,acces:"Finances",matrice:"Finances"},
+ {nom:"S. Chen",role:"Technicien TI",hr:"actif",mfa:true,acces:"Admin",matrice:"Admin"},
+ {nom:"J. Petit",role:"Ventes",hr:"actif",mfa:true,acces:"Standard",matrice:"Standard"},
+ {nom:"L. Fortin",role:"Stagiaire marketing",hr:"parti",jours:54,actif:true,mfa:true,acces:"Standard",matrice:"Standard"},
+ {nom:"R. Bouchard",role:"Opérations",hr:"parti",jours:12,actif:true,mfa:true,acces:"Standard",matrice:"Standard"},
+ {nom:"K. Nguyen",role:"Ventes (télétravail)",hr:"actif",mfa:false,acces:"Standard",matrice:"Standard"},
+ {nom:"P. Martin",role:"Soutien",hr:"actif",mfa:true,acces:"Admin",matrice:"Standard"},
+ {nom:"D. Lévesque",role:"Ressources humaines",hr:"actif",mfa:true,acces:"RH",matrice:"RH"},
+ {nom:"F. Haddad",role:"Finances",hr:"actif",mfa:true,acces:"Finances",matrice:"Finances"},
+ {nom:"C. Simard",role:"Adjointe administrative",hr:"actif",mfa:true,acces:"Finances",matrice:"Administration"},
+ {nom:"T. Bergeron",role:"Opérations",hr:"actif",mfa:true,acces:"Standard",matrice:"Standard"},
+ {nom:"N. Côté",role:"Marketing",hr:"actif",mfa:true,acces:"Standard",matrice:"Standard"},
+ {nom:"É. Walsh",role:"Ancien employé",hr:"parti",jours:90,actif:false,mfa:true,acces:"—",matrice:"—"}
+];
+function review(a){
+  const flags=[];
+  if(a.hr==="parti"&&a.actif)flags.push({type:"orphelin",label:"Compte orphelin — actif "+a.jours+" j après le départ"});
+  if(a.hr==="actif"&&!a.mfa)flags.push({type:"mfa",label:"Sans MFA"});
+  if(a.hr==="actif"&&a.acces!==a.matrice)flags.push({type:"matrice",label:"Hors matrice — accès « "+a.acces+" » au lieu de « "+a.matrice+" »"});
+  return flags;
+}
+function runReview(){
+  const rows=ACCOUNTS.map(a=>({a,flags:review(a)}));
+  const ecarts=rows.filter(r=>r.flags.length);
+  const count=t=>rows.reduce((n,r)=>n+r.flags.filter(f=>f.type===t).length,0);
+  return{rows,total:ecarts.reduce((n,r)=>n+r.flags.length,0),comptes:ecarts.length,
+         orphelins:count("orphelin"),mfa:count("mfa"),matrice:count("matrice")};
+}
+const PRIO={eleve:{eleve:"P1",moyen:"P2",faible:"P3"},moyen:{eleve:"P2",moyen:"P3",faible:"P4"},faible:{eleve:"P3",moyen:"P4",faible:"P4"}};
+const SLA={"P1":"prise en charge 15 min · résolution cible 4 h","P2":"prise en charge 1 h · résolution cible 8 h","P3":"prise en charge 4 h · résolution cible 24 h","P4":"prise en charge 8 h · résolution cible 72 h"};
+function priority(imp,urg){const p=PRIO[imp][urg];return{p,sla:SLA[p]};}
+if(typeof document!=="undefined"){
+  const $=id=>document.getElementById(id);
+  $("auditBtn").addEventListener("click",()=>{
+    const r=runReview();
+    const rowsHtml=r.rows.map(x=>{
+      const st=x.a.hr==="actif"?'<span class="chip ok">Actif</span>':(x.a.actif?'<span class="chip bad">Parti depuis '+x.a.jours+' j — compte actif</span>':'<span class="chip ok">Parti depuis '+x.a.jours+' j — compte fermé</span>');
+      const fl=x.flags.length?x.flags.map(f=>'<span class="chip bad">'+f.label+'</span>').join(" "):'<span class="chip ok">Conforme</span>';
+      return '<tr'+(x.flags.length?' class="flag"':'')+'><td><b>'+x.a.nom+'</b><br><span style="color:var(--soft);font-size:.85rem">'+x.a.role+'</span></td><td>'+st+'</td><td>'+(x.a.mfa?"Oui":"Non")+'</td><td style="font-family:var(--mono);font-size:.88rem">'+x.a.acces+' / '+x.a.matrice+'</td><td>'+fl+'</td></tr>';
+    }).join("");
+    $("auditOut").innerHTML=
+      '<div class="metrics" style="grid-template-columns:repeat(4,1fr)">'
+      +'<div class="metric"><div class="v">'+ACCOUNTS.length+'</div><div class="l">Comptes analysés</div></div>'
+      +'<div class="metric"><div class="v" style="color:var(--red)">'+r.total+'</div><div class="l">Écarts relevés</div></div>'
+      +'<div class="metric"><div class="v">'+r.orphelins+'</div><div class="l">Comptes orphelins</div></div>'
+      +'<div class="metric"><div class="v">'+(r.mfa+r.matrice)+'</div><div class="l">Sans MFA / hors matrice</div></div></div>'
+      +'<div class="scrollx"><table><tr><th>Employé (fictif)</th><th>Statut RH</th><th>MFA</th><th>Accès réel / permis</th><th>Constat</th></tr>'+rowsHtml+'</table></div>'
+      +'<p style="color:var(--soft)">Le compte du stagiaire, actif 54 jours après son départ, est exactement le type d\'écart que la revue réelle a relevé — c\'est le premier à corriger.</p>';
+  });
+  $("prioBtn").addEventListener("click",()=>{
+    const r=priority($("imp").value,$("urg").value);
+    $("prioOut").innerHTML='<p style="font-size:1.05rem">Priorité : <b style="font-family:var(--mono);font-size:1.3rem;color:var(--gold)">'+r.p+'</b> — délais cibles du catalogue : '+r.sla+'.</p>';
+  });
+}
+if(typeof module!=="undefined")module.exports={ACCOUNTS,review,runReview,priority};
+</script>
+</body>
+</html>
